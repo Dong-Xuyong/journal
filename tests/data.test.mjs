@@ -486,7 +486,7 @@ async function testViewport() {
     "h1{font-size:20px;margin:0;}" +
     "</style></head><body class=\"dx\">" +
     "<a href=\"#main\">Skip to content</a>" +
-    "<header class=\"dx-header\"><a class=\"dx-home\" href=\"/\" aria-label=\"Home\">Home</a><h1 class=\"dx-title\">Journal</h1></header>" +
+    "<header class=\"dx-header\"><h1 class=\"dx-title\"><a class=\"dx-title-link\" href=\"https://dong-xuyong.github.io/\" aria-label=\"Journal, Back to apps hub\">Journal</a></h1></header>" +
     "<main id=\"main\">" +
     "<details><summary>Morning · focus: Ship · 3 priorities</summary><p>" + long + "</p>" +
     "<p>Call the bank</p></details>" +
@@ -571,7 +571,7 @@ async function testViewport() {
       assert.ok(info.w >= 44 && info.h >= 44, info.tag + " " + info.w + "x" + info.h);
     }
     assert.ok(seen.some(function (item) { return item.name.indexOf("Skip") >= 0; }));
-    assert.ok(seen.some(function (item) { return item.name.indexOf("Home") >= 0; }));
+    assert.ok(seen.some(function (item) { return item.name.indexOf("Back to apps hub") >= 0; }));
     assert.ok(seen.some(function (item) { return item.name.indexOf("Morning") >= 0; }));
 
     await page.locator("summary").first().focus();

@@ -196,6 +196,8 @@ async function run() {
   await ensureServer();
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  // The day fixture is 2026-10-17, and Today is disabled only when that day is today.
+  await context.clock.install({ time: new Date("2026-10-17T12:00:00Z") });
   const page = await context.newPage();
   const writes = [];
   page.on("request", function (req) {
@@ -275,10 +277,39 @@ async function run() {
 
   const stops = await tabThrough(page);
   const names = stops.map(function (stop) { return stop.name; });
-  const expected = ["Skip to content", "Home", "Switch to dark mode", "Day", "Week", "Month", "Quarter", "Year", "Journal", "Habits"];
+  const expected = ["Skip to content", "Journal, Back to apps hub", "Switch to dark mode", "Day", "Week", "Month", "Quarter", "Year", "Journal", "Habits"];
   expected.forEach(function (name, index) {
     assert(names[index] === name, "tab " + index + " expected " + name + " got " + names[index] + " full " + JSON.stringify(names));
   });
+  const titleLink = await page.evaluate(function () {
+    const link = document.querySelector("h1.dx-title a.dx-title-link");
+    const home = document.querySelector("a.dx-home, a.dong-home-link");
+    if (!link) return { missing: true, home: !!home };
+    const style = getComputedStyle(link);
+    const h1Style = getComputedStyle(link.parentElement);
+    const box = link.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(link);
+    const text = range.getBoundingClientRect();
+    return {
+      home: !!home,
+      text: (link.textContent || "").replace(/\s+/g, " ").trim(),
+      href: link.getAttribute("href"),
+      label: link.getAttribute("aria-label"),
+      decoration: style.textDecorationLine,
+      color: style.color,
+      h1Color: h1Style.color,
+      ellipsis: h1Style.textOverflow,
+      height: box.height,
+      width: box.width,
+      right: box.right,
+      clipped: text.width <= 0 || text.right > box.right + 1 || text.left < box.left - 1 || box.right > 360
+    };
+  });
+  assert(!titleLink.missing && !titleLink.home, "the title is the hub link and the home button is gone");
+  assert(titleLink.text === "Journal" && titleLink.href === "https://dong-xuyong.github.io/" && titleLink.label === "Journal, Back to apps hub", "title link " + JSON.stringify(titleLink));
+  assert(titleLink.height >= 44 && titleLink.width >= 44, "title tap target " + Math.round(titleLink.width) + "x" + Math.round(titleLink.height));
+  assert(titleLink.decoration === "none" && titleLink.color === titleLink.h1Color && titleLink.ellipsis !== "ellipsis" && !titleLink.clipped, "title link style or clipping " + JSON.stringify(titleLink));
   assert(names[10].indexOf("Year") === 0, "breadcrumb starts at the year, got " + names[10]);
   assert(names[11].indexOf("Quarter") === 0, "breadcrumb quarter link, got " + names[11]);
   assert(names[12].indexOf("Month") === 0, "breadcrumb month, got " + names[12]);
@@ -368,6 +399,10 @@ async function run() {
     document.querySelectorAll(".fold").forEach(function (el) { el.open = true; });
   });
   await axeSerious(page, "axe dark with folds open");
+
+  await page.getByRole("link", { name: "Journal, Back to apps hub" }).click();
+  await page.waitForURL(/https:\/\/dong-xuyong\.github\.io\/?$/);
+  assert(page.url().replace(/\/$/, "") === "https://dong-xuyong.github.io", "title link should open the apps hub, got " + page.url());
 
   await browser.close();
   if (server) server.kill();
