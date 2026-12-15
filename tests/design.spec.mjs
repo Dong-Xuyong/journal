@@ -272,7 +272,7 @@ async function frame(page) {
       tabs: rect(document.getElementById("tabs")),
       inHeader: !!document.querySelector("header.dx-header #tabs"),
       sections: sections,
-      apps: document.querySelectorAll('a[href^="https://dong-xuyong.github.io/"]:not(.dx-home), a[href^="../"]').length,
+      apps: document.querySelectorAll('a[href^="https://dong-xuyong.github.io/"]:not(.dx-home):not(.dx-title-link), a[href^="../"]').length,
       links: links,
       crumbs: crumbs,
       period: rect(period),
